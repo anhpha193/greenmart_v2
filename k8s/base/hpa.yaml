@@ -1,6 +1,6 @@
 # Cần metrics-server trong cluster. Tổng maxReplicas tính cho 4 node c7i-flex.large (8 vCPU, ~7,7 core cho pod).
-# 1.2.8: request CPU theo số đo thật (web 300m, order 400m, còn lại 50-100m). Lúc tất cả ở maxReplicas tổng request
-# ~5,9 core (gồm hệ thống ~0,4) < 7,7: còn chỗ cho rolling update (maxSurge) mà không có pod Pending.
+# Request CPU giữ nhỏ (50-100m): 1.2.8 đã thử nâng web 300m/order 400m thì tổng request lên 86-100% node và rolling
+# update xếp pod lệch (xem web.yaml). HPA vì vậy chạm max ngay khi có tải - chấp nhận, maxReplicas là giới hạn thật.
 # user-service 6 -> 3: từ 1.2.7 chỉ còn đăng nhập (~0,1-0,5 core); 6 pod chỉ tốn RAM và chỗ trên node.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

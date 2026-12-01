@@ -24,10 +24,15 @@ spec:
         greenmart/db-client: 'true'
     spec:
       # Rải pod đều các node: không để một node 100% CPU trong khi node khác còn trống
+      # 1.2.8: CỨNG (DoNotSchedule). Ràng buộc mềm để rolling update xếp lệch (1 node 5 pod web, 1 node không có)
+      # và cả cluster tụt ~40% thông lượng. matchLabelKeys: chỉ đếm pod cùng phiên bản (pod-template-hash), nên lúc
+      # rollout pod mới tự rải đều, không bị pod cũ đang tắt làm lệch. Request CPU nhỏ (100m) nên luôn còn chỗ đặt pod.
       topologySpreadConstraints:
       - maxSkew: 1
         topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
+        whenUnsatisfiable: DoNotSchedule
+        matchLabelKeys:
+        - pod-template-hash
         labelSelector:
           matchLabels:
             app.kubernetes.io/name: order-service
@@ -85,8 +90,10 @@ spec:
           failureThreshold: 3
         resources:
           requests:
-            # 1.2.8: ~0,65 core/pod order-service ở 230 lượt/s (1.2.7). 4 pod x 400m = 1,6 core.
-            cpu: 400m
+            # 1.2.8: đã thử request sát CPU thật (web 300m, order 400m) -> tổng request 86-100% node, rolling update
+            # xếp pod lệch (1 node 5 pod web, 1 node không có pod web, chỉ dùng 30% CPU) và trần tụt từ ~230 xuống
+            # ~135 lượt/s. Giữ 100m để scheduler rải đều theo topologySpreadConstraints; CPU thật không giới hạn.
+            cpu: 100m
             memory: 192Mi
           # Không giới hạn CPU: giới hạn 1 core làm pod bị bóp (throttle) theo từng 100ms ngay cả khi node còn dư,
           # gây các đợt p95 tăng vọt. requests.cpu vẫn giữ để lịch pod và để HPA tính % sử dụng.
